@@ -5,8 +5,7 @@
 
 M.Sc. Automotive Engineering team project at **Technische Hochschule Ingolstadt** (2026):
 *"Anthropometric AI Systems for Occlusion Avoidance Inside the Vehicle"*,
-supervised by Prof. Dr. Alessandro Zimmer and Dipl.-Ing. Joed Lopes da Silva.
-
+supervised by Prof. Dr. Alessandro Zimmer .
 The system watches the driver with a camera and a seat with four load cells. It detects
 **posture events** (head turns, leaning, torso shifts, reaching to the back seat, legs up …),
 estimates **body weight from the camera image**, and **fuses camera and seat data** to decide
