@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ground Truth Recorder</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --bg: #0f1216;
+    --panel: #171b21;
+    --panel-2: #1e232b;
+    --border: #2a303a;
+    --text: #e7eaf0;
+    --text-dim: #8892a0;
+    --amber: #f0a83c;
+    --amber-dim: #4a3a20;
+    --teal: #4fd6c0;
+    --red: #e0555a;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html,body{ margin:0; background:var(--bg); color:var(--text); font-family:var(--sans); }
+  button{ font-family:inherit; }
+  ::selection{ background:var(--amber); color:#141414; }
+
+  .app{ max-width:1180px; margin:0 auto; padding:20px 20px 60px; }
+
+  header{ display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:16px; border-bottom:1px solid var(--border); padding-bottom:14px;}
+  header h1{ font-size:16px; font-weight:700; letter-spacing:.02em; margin:0; text-transform:uppercase; }
+  header h1 span{ color:var(--amber); }
+  .meta-fields{ display:flex; gap:10px; align-items:center; }
+  .meta-fields label{ font-size:11px; color:var(--text-dim); text-transform:uppercase; letter-spacing:.05em; margin-right:4px; }
+  .meta-fields input{
+    background:var(--panel-2); border:1px solid var(--border); color:var(--text);
+    border-radius:4px; padding:5px 8px; font-family:var(--mono); font-size:12px; width:110px;
+  }
+  .meta-fields input:focus-visible{ outline:2px solid var(--teal); outline-offset:1px; }
+
+  .main{ display:grid; grid-template-columns: 1fr 240px; gap:16px; }
+  @media (max-width: 860px){ .main{ grid-template-columns: 1fr; } }
+
+  .video-pane{ background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:14px; }
+  .drop{
+    border:1px dashed var(--border); border-radius:6px; padding:36px 16px; text-align:center;
+    color:var(--text-dim); font-size:13px; cursor:pointer;
+  }
+  .drop:hover{ border-color:var(--teal); color:var(--text); }
+  video{ width:100%; display:block; border-radius:4px; background:#000; }
+
+  .scrub{ display:flex; align-items:center; gap:6px; margin-top:10px; flex-wrap:wrap; }
+  .scrub button{
+    background:var(--panel-2); border:1px solid var(--border); color:var(--text);
+    border-radius:4px; padding:6px 10px; font-size:12px; cursor:pointer;
+  }
+  .scrub button:hover{ border-color:var(--teal); }
+  .scrub button:focus-visible{ outline:2px solid var(--teal); outline-offset:1px; }
+  .scrub select{ background:var(--panel-2); border:1px solid var(--border); color:var(--text); border-radius:4px; padding:6px; font-size:12px; }
+  .time-readout{ margin-left:auto; font-family:var(--mono); font-size:13px; color:var(--teal); }
+  .time-readout .frame{ color:var(--text-dim); }
+
+  .strip{ position:relative; height:34px; margin-top:12px; background:var(--panel-2); border:1px solid var(--border); border-radius:4px; cursor:pointer; overflow:hidden; }
+  .strip .seg{ position:absolute; top:4px; height:26px; border-radius:2px; opacity:.85; }
+  .strip .seg:hover{ opacity:1; }
+  .strip .playhead{ position:absolute; top:0; bottom:0; width:2px; background:var(--text); pointer-events:none; }
+  .strip-empty{ font-size:11px; color:var(--text-dim); text-align:center; line-height:34px; }
+
+  .event-pane{ display:flex; flex-direction:column; gap:8px; }
+  .ev-btn{
+    display:flex; align-items:center; gap:10px; text-align:left;
+    background:var(--panel); border:1px solid var(--border); border-radius:6px;
+    padding:10px 10px; cursor:pointer; color:var(--text); position:relative;
+  }
+  .ev-btn:disabled{ opacity:.4; cursor:not-allowed; }
+  .ev-btn:hover:not(:disabled){ border-color:var(--teal); }
+  .ev-btn:focus-visible{ outline:2px solid var(--teal); outline-offset:1px; }
+  .ev-btn .num{
+    font-family:var(--mono); font-size:11px; color:var(--text-dim);
+    border:1px solid var(--border); border-radius:3px; width:18px; height:18px;
+    display:flex; align-items:center; justify-content:center; flex:none;
+  }
+  .ev-btn .label{ font-size:12.5px; font-weight:600; flex:1; line-height:1.25; }
+  .ev-btn .dot{ width:7px; height:7px; border-radius:50%; background:var(--border); flex:none; }
+  .ev-btn.recording{ background:var(--amber-dim); border-color:var(--amber); }
+  .ev-btn.recording .dot{ background:var(--amber); animation:pulse 1s infinite; }
+  .ev-btn.recording .elapsed{ font-family:var(--mono); font-size:11px; color:var(--amber); }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.25;} }
+
+  .undo{ margin-top:4px; background:none; border:1px solid var(--border); color:var(--text-dim); border-radius:6px; padding:8px; font-size:11.5px; cursor:pointer; }
+  .undo:hover{ color:var(--text); border-color:var(--red); }
+
+  .log-pane{ margin-top:18px; background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:14px; }
+  .log-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .log-head h2{ font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--text-dim); margin:0; }
+  .log-actions{ display:flex; gap:8px; }
+  .btn-primary{ background:var(--teal); color:#0a1613; border:none; border-radius:5px; padding:8px 14px; font-size:12.5px; font-weight:700; cursor:pointer; }
+  .btn-primary:hover{ filter:brightness(1.08); }
+  .btn-primary:disabled{ opacity:.4; cursor:not-allowed; }
+  .btn-ghost{ background:none; border:1px solid var(--border); color:var(--text-dim); border-radius:5px; padding:8px 12px; font-size:12.5px; cursor:pointer; }
+  .btn-ghost:hover{ color:var(--red); border-color:var(--red); }
+
+  table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+  thead th{ text-align:left; color:var(--text-dim); font-weight:600; text-transform:uppercase; font-size:10.5px; letter-spacing:.05em; padding:6px 8px; border-bottom:1px solid var(--border); }
+  tbody td{ padding:5px 8px; border-bottom:1px solid #20252d; font-family:var(--mono); }
+  tbody tr:hover{ background:var(--panel-2); }
+  tbody .ev-name{ font-family:var(--sans); font-weight:600; }
+  td input{ background:var(--panel-2); border:1px solid var(--border); color:var(--text); border-radius:3px; padding:3px 5px; font-family:var(--mono); font-size:12px; width:70px; }
+  td input:focus-visible{ outline:2px solid var(--teal); }
+  .row-del{ background:none; border:none; color:var(--text-dim); cursor:pointer; font-size:14px; padding:2px 6px; }
+  .row-del:hover{ color:var(--red); }
+  .empty-row td{ text-align:center; color:var(--text-dim); font-family:var(--sans); padding:20px; }
+  .swatch{ display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:6px; vertical-align:middle; }
+
+  .hint{ font-size:11px; color:var(--text-dim); margin-top:10px; line-height:1.6; }
+  .hint kbd{ background:var(--panel-2); border:1px solid var(--border); border-radius:3px; padding:1px 5px; font-family:var(--mono); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <h1>Ground Truth <span>Recorder</span></h1>
+    <div class="meta-fields">
+      <span><label for="videoId">Video ID</label><input id="videoId" placeholder="S01" value="S01"></span>
+      <span><label for="fps">FPS</label><input id="fps" type="number" value="30" min="1" step="1"></span>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="video-pane">
+      <div id="drop" class="drop">Click to load a video file (stays local — nothing is uploaded)
+        <input id="fileInput" type="file" accept="video/*" style="display:none">
+      </div>
+      <video id="vid" style="display:none" controls></video>
+
+      <div class="scrub" id="scrub" style="display:none">
+        <button id="playBtn" title="Space">▶</button>
+        <button id="backSec" title="Back 1s">−1s</button>
+        <button id="backFrame" title="Back 1 frame">−1f</button>
+        <button id="fwdFrame" title="Forward 1 frame">+1f</button>
+        <button id="fwdSec" title="Forward 1s">+1s</button>
+        <select id="speed">
+          <option value="0.25">0.25×</option>
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="1.5">1.5×</option>
+          <option value="2">2×</option>
+        </select>
+        <span class="time-readout"><span id="timeSec">0.000s</span> <span class="frame" id="timeFrame">/ f0</span></span>
+      </div>
+
+      <div class="strip" id="strip"><div class="strip-empty">Load a video to see the event timeline</div></div>
+
+      <div class="hint">Press <kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>Q</kbd>, <kbd>W</kbd> to start/stop marking an event at the playhead. Press <kbd>Space</kbd> to play/pause. Same key toggles start and end.</div>
+    </div>
+
+    <div class="event-pane" id="eventPane"></div>
+  </div>
+
+  <div class="log-pane">
+    <div class="log-head">
+      <h2>Recorded Segments (<span id="segCount">0</span>)</h2>
+      <div class="log-actions">
+        <button class="btn-ghost" id="clearAll">Clear all</button>
+        <button class="btn-primary" id="exportBtn" disabled>Export GroundTruth.xlsx</button>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>Event</th><th>Start (s)</th><th>End (s)</th><th>Dur (s)</th><th></th></tr></thead>
+      <tbody id="logBody"><tr class="empty-row"><td colspan="5">No segments yet — mark an event to see it here.</td></tr></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+// Event names MUST match POSE_MAP keys in evaluate.py exactly.
+const EVENTS = [
+  { name: "Head Down",               color: "#f0a83c" },
+  { name: "Head Turn Left",          color: "#4fd6c0" },
+  { name: "Head Turn Right",         color: "#5aa9e0" },
+  { name: "Leaning Forward (Pitch)", color: "#c98be0" },
+  { name: "Torso Shift Left",        color: "#e07f8b" },
+  { name: "Torso Shift Right",       color: "#9fd15c" },
+  { name: "Leaning Left",            color: "#f2c94c" },
+  { name: "Leaning Right",           color: "#7c9fe0" },
+  { name: "Reaching Backseat",       color: "#e0555a" },
+  { name: "Right Leg Up",            color: "#57c785" },
+  { name: "Left Leg Up",             color: "#d88ee0" },
+  { name: "Both Legs Up",            color: "#e0a857" },
+];
+const KEYS = ['1','2','3','4','5','6','7','8','9','0','q','w'];
+
+const vid = document.getElementById('vid');
+const drop = document.getElementById('drop');
+const fileInput = document.getElementById('fileInput');
+const scrub = document.getElementById('scrub');
+const strip = document.getElementById('strip');
+const eventPane = document.getElementById('eventPane');
+const logBody = document.getElementById('logBody');
+const segCountEl = document.getElementById('segCount');
+const exportBtn = document.getElementById('exportBtn');
+const fpsInput = document.getElementById('fps');
+const videoIdInput = document.getElementById('videoId');
+
+let segments = [];      // {event, start, end}
+let active = {};        // eventName -> startTime
+let idCounter = 0;
+
+// ---- build event buttons ----
+EVENTS.forEach((ev, i) => {
+  const btn = document.createElement('button');
+  btn.className = 'ev-btn';
+  btn.disabled = true;
+  btn.dataset.event = ev.name;
+  btn.innerHTML = `
+    <span class="num">${KEYS[i].toUpperCase()}</span>
+    <span class="dot" style="background:${ev.color}"></span>
+    <span class="label">${ev.name}</span>
+    <span class="elapsed"></span>`;
+  btn.querySelector('.dot').style.background = 'var(--border)';
+  btn.addEventListener('click', () => toggleEvent(ev.name));
+  eventPane.appendChild(btn);
+});
+const undoBtn = document.createElement('button');
+undoBtn.className = 'undo';
+undoBtn.textContent = 'Undo last segment';
+undoBtn.addEventListener('click', undoLast);
+eventPane.appendChild(undoBtn);
+
+function eventColor(name){ return EVENTS.find(e => e.name === name).color; }
+function eventBtn(name){ return eventPane.querySelector(`.ev-btn[data-event="${CSS.escape(name)}"]`); }
+
+// ---- load video ----
+drop.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const url = URL.createObjectURL(f);
+  vid.src = url;
+  vid.style.display = 'block';
+  drop.style.display = 'none';
+  scrub.style.display = 'flex';
+  eventPane.querySelectorAll('.ev-btn').forEach(b => b.disabled = false);
+  exportBtn.disabled = false;
+  if (!videoIdInput.value || videoIdInput.value === 'S01') {
+    videoIdInput.value = f.name.replace(/\.[^/.]+$/, '');
+  }
+});
+
+vid.addEventListener('loadedmetadata', renderStrip);
+vid.addEventListener('timeupdate', updateReadout);
+
+// ---- transport controls ----
+document.getElementById('playBtn').addEventListener('click', togglePlay);
+document.getElementById('backSec').addEventListener('click', () => stepTime(-1));
+document.getElementById('fwdSec').addEventListener('click', () => stepTime(1));
+document.getElementById('backFrame').addEventListener('click', () => stepTime(-1/fps()));
+document.getElementById('fwdFrame').addEventListener('click', () => stepTime(1/fps()));
+document.getElementById('speed').addEventListener('change', e => { vid.playbackRate = parseFloat(e.target.value); });
+
+function fps(){ return Math.max(1, parseFloat(fpsInput.value) || 30); }
+function togglePlay(){ if (vid.paused) vid.play(); else vid.pause(); document.getElementById('playBtn').textContent = vid.paused ? '▶' : '⏸'; }
+function stepTime(delta){ vid.currentTime = Math.min(Math.max(0, vid.currentTime + delta), vid.duration || 1e9); }
+function updateReadout(){
+  document.getElementById('timeSec').textContent = vid.currentTime.toFixed(3) + 's';
+  document.getElementById('timeFrame').textContent = '/ f' + Math.round(vid.currentTime * fps());
+  renderPlayhead();
+}
+
+// ---- keyboard shortcuts ----
+document.addEventListener('keydown', e => {
+  if (['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName)) return;
+  if (vid.style.display === 'none') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); return; }
+  const idx = KEYS.indexOf(e.key.toLowerCase());
+  if (idx >= 0 && idx < EVENTS.length){ e.preventDefault(); toggleEvent(EVENTS[idx].name); }
+});
+
+// ---- marking logic ----
+function toggleEvent(name){
+  const btn = eventBtn(name);
+  if (active[name] === undefined){
+    active[name] = vid.currentTime;
+    btn.classList.add('recording');
+    tickElapsed(name);
+  } else {
+    let start = active[name];
+    let end = vid.currentTime;
+    if (end < start) [start, end] = [end, start];
+    segments.push({ id: ++idCounter, event: name, start, end });
+    delete active[name];
+    btn.classList.remove('recording');
+    btn.querySelector('.elapsed').textContent = '';
+    renderLog();
+    renderStrip();
+  }
+}
+function tickElapsed(name){
+  const btn = eventBtn(name);
+  if (!btn || !btn.classList.contains('recording')) return;
+  const dur = vid.currentTime - active[name];
+  btn.querySelector('.elapsed').textContent = dur >= 0 ? dur.toFixed(1) + 's' : '';
+  requestAnimationFrame(() => tickElapsed(name));
+}
+
+function undoLast(){
+  segments.pop();
+  renderLog();
+  renderStrip();
+}
+
+// ---- log table ----
+function renderLog(){
+  segCountEl.textContent = segments.length;
+  if (segments.length === 0){
+    logBody.innerHTML = '<tr class="empty-row"><td colspan="5">No segments yet — mark an event to see it here.</td></tr>';
+    return;
+  }
+  const sorted = [...segments].sort((a,b) => a.start - b.start);
+  logBody.innerHTML = '';
+  sorted.forEach(seg => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="ev-name"><span class="swatch" style="background:${eventColor(seg.event)}"></span>${seg.event}</td>
+      <td><input type="number" step="0.01" value="${seg.start.toFixed(2)}" data-id="${seg.id}" data-field="start"></td>
+      <td><input type="number" step="0.01" value="${seg.end.toFixed(2)}" data-id="${seg.id}" data-field="end"></td>
+      <td>${(seg.end - seg.start).toFixed(2)}</td>
+      <td><button class="row-del" data-id="${seg.id}" title="Delete">✕</button></td>`;
+    logBody.appendChild(tr);
+  });
+  logBody.querySelectorAll('input').forEach(inp => {
+    inp.addEventListener('change', () => {
+      const seg = segments.find(s => s.id == inp.dataset.id);
+      seg[inp.dataset.field] = parseFloat(inp.value) || 0;
+      if (seg.end < seg.start) [seg.start, seg.end] = [seg.end, seg.start];
+      renderLog();
+      renderStrip();
+    });
+  });
+  logBody.querySelectorAll('.row-del').forEach(b => {
+    b.addEventListener('click', () => {
+      segments = segments.filter(s => s.id != b.dataset.id);
+      renderLog();
+      renderStrip();
+    });
+  });
+}
+
+// ---- timeline strip ----
+function renderStrip(){
+  const dur = vid.duration;
+  if (!dur || !isFinite(dur)){
+    strip.innerHTML = '<div class="strip-empty">Load a video to see the event timeline</div>';
+    return;
+  }
+  strip.innerHTML = '';
+  segments.forEach(seg => {
+    const div = document.createElement('div');
+    div.className = 'seg';
+    div.style.left = (seg.start / dur * 100) + '%';
+    div.style.width = Math.max(0.3, (seg.end - seg.start) / dur * 100) + '%';
+    div.style.background = eventColor(seg.event);
+    div.title = `${seg.event}: ${seg.start.toFixed(2)}s - ${seg.end.toFixed(2)}s`;
+    div.addEventListener('click', ev => { ev.stopPropagation(); vid.currentTime = seg.start; });
+    strip.appendChild(div);
+  });
+  const playhead = document.createElement('div');
+  playhead.className = 'playhead';
+  playhead.id = 'playhead';
+  strip.appendChild(playhead);
+  renderPlayhead();
+}
+function renderPlayhead(){
+  const ph = document.getElementById('playhead');
+  const dur = vid.duration;
+  if (!ph || !dur) return;
+  ph.style.left = (vid.currentTime / dur * 100) + '%';
+}
+strip.addEventListener('click', e => {
+  const dur = vid.duration;
+  if (!dur) return;
+  const rect = strip.getBoundingClientRect();
+  vid.currentTime = ((e.clientX - rect.left) / rect.width) * dur;
+});
+
+// ---- clear / export ----
+document.getElementById('clearAll').addEventListener('click', () => {
+  if (segments.length && !confirm('Clear all recorded segments for this video?')) return;
+  segments = [];
+  active = {};
+  eventPane.querySelectorAll('.ev-btn').forEach(b => { b.classList.remove('recording'); b.querySelector('.elapsed').textContent=''; });
+  renderLog();
+  renderStrip();
+});
+
+exportBtn.addEventListener('click', () => {
+  if (segments.length === 0){ alert('No segments recorded yet.'); return; }
+  const f = fps();
+  const rows = [...segments].sort((a,b) => a.start - b.start).map(s => ({
+    Event: s.event,
+    Start_s: Math.round(s.start * 1000) / 1000,
+    End_s: Math.round(s.end * 1000) / 1000,
+    Duration_s: Math.round((s.end - s.start) * 1000) / 1000,
+    Start_Frame: Math.round(s.start * f),
+    End_Frame: Math.round(s.end * f),
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'GroundTruth');
+  const name = (videoIdInput.value || 'GroundTruth').trim() || 'GroundTruth';
+  XLSX.writeFile(wb, `GroundTruth_${name}.xlsx`);
+});
+</script>
+</body>
+</html>

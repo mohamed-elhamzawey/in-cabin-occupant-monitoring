@@ -1,0 +1,31 @@
+Event,Start_s,End_s,Duration_s,Start_Frame,End_Frame
+Head Down,3.083,5.455,2.372,92,164
+Leaning Forward (Pitch),3.083,5.455,2.372,92,164
+Head Down,9.979,10.685,0.706,299,321
+Leaning Forward (Pitch),9.979,10.685,0.706,299,321
+Head Down,13.159,13.694,0.535,395,411
+Leaning Forward (Pitch),13.159,13.694,0.535,395,411
+Head Turn Right,17.412,19.228,1.816,522,577
+Torso Shift Right,18.643,19.228,0.584,559,577
+Reaching Backseat,18.643,19.228,0.584,559,577
+Head Turn Left,20.142,21.303,1.161,604,639
+Reaching Backseat,20.142,21.303,1.161,604,639
+Head Turn Right,21.742,23.629,1.888,652,709
+Torso Shift Right,22.238,23.629,1.391,667,709
+Reaching Backseat,22.238,23.629,1.391,667,709
+Torso Shift Right,28.204,29.419,1.215,846,883
+Leaning Right,28.204,29.419,1.215,846,883
+Torso Shift Left,30.684,31.533,0.849,921,946
+Leaning Left,30.684,31.533,0.849,921,946
+Torso Shift Right,32.447,34.195,1.748,973,1026
+Leaning Right,32.447,34.195,1.748,973,1026
+Reaching Backseat,37.565,41.226,3.661,1127,1237
+Torso Shift Right,37.565,41.226,3.661,1127,1237
+Head Turn Right,45.909,47.835,1.925,1377,1435
+Head Down,47.835,52.845,5.01,1435,1585
+Head Turn Right,47.835,52.845,5.01,1435,1585
+Leaning Forward (Pitch),47.835,52.845,5.01,1435,1585
+Torso Shift Right,47.835,52.845,5.01,1435,1585
+Left Leg Up,57.861,60.363,2.502,1736,1811
+Right Leg Up,64.357,67.809,3.452,1931,2034
+Both Legs Up,70.461,73.861,3.4,2114,2216

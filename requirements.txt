@@ -1,0 +1,8 @@
+numpy
+pandas
+openpyxl
+pytest
+# Detector / sensor fusion only:
+# opencv-python
+# ultralytics
+# mediapipe

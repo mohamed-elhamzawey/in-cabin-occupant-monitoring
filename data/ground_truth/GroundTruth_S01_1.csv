@@ -1,0 +1,12 @@
+Event,Start_s,End_s,Duration_s,Start_Frame,End_Frame
+Head Turn Right,2.951,4.534,1.583,89,136
+Head Turn Left,4.534,6.363,1.829,136,191
+Head Turn Right,6.302,13.329,7.027,189,400
+Leaning Right,14.036,15.379,1.343,421,461
+Leaning Left,15.79,17.08,1.29,474,512
+Leaning Right,17.493,18.558,1.064,525,557
+Leaning Right,17.558,19.175,1.617,527,575
+Torso Shift Right,18.558,19.175,0.617,557,575
+Head Turn Right,22.086,26.22,4.134,663,787
+Torso Shift Right,23.44,26.22,2.779,703,787
+Reaching Backseat,23.44,26.22,2.779,703,787

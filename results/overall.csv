@@ -1,0 +1,3 @@
+Mode,TP,FN,False_Positives,Precision (pooled),Recall (pooled),F1 (pooled),Coverage (pooled),Delay_s (pooled),Precision (avg per event),Recall (avg per event),F1 (avg per event),Coverage (avg per event),Delay_s (avg per event)
+raw,206,30,1199,0.147,0.873,0.251,0.449,0.252,0.163,0.91,0.258,0.492,0.184
+masked,206,30,141,0.594,0.873,0.707,0.449,0.252,0.592,0.91,0.697,0.492,0.184
