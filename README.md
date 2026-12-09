@@ -131,5 +131,5 @@ burst to check that both sensors agree.
 Team: Amirhosein Alikhani, Ashrith, Ashwini Krishna, Chitiki Reddy Dharneesh, Md Owaise,
 Mohamed Esha M, Mohamed Elhamzawy, Mohit Chaudhari, Shriram Kumar, Tharun.
 Sensor fusion script: Dharaneesh (with team contributions).
-Supervision: Prof. Dr. Alessandro Zimmer, Dipl.-Ing. Joed Lopes da Silva – THI, Faculty of
+Supervision: Prof. Dr. Alessandro Zimmer, Faculty of
 Electrical Engineering and Information Technology.
